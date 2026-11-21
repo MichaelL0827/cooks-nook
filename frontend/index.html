@@ -32,8 +32,10 @@
           <div class="topbar-actions"><span id="user-email" class="muted"></span><label class="compact-field">Allergens<input id="user-allergens" placeholder="dairy, eggs" /></label><button id="save-allergens" class="button ghost">Save restrictions</button><button id="logout-button" class="button ghost">Log out</button></div>
         </header>
 
-        <div class="workspace">
-          <aside class="sidebar">
+        <div class="workspace-shell">
+          <button id="sidebar-toggle" class="menu-button body-menu" type="button" aria-label="Close recipe panel" aria-expanded="true" aria-controls="recipe-sidebar">☰</button>
+          <div class="workspace">
+            <aside id="recipe-sidebar" class="sidebar">
             <div class="sidebar-heading"><div><p class="eyebrow">My cookbook</p><h2>Recipes</h2></div><button id="new-recipe-button" class="icon-button" title="New recipe">+</button></div>
             <input id="recipe-search" class="search" type="search" placeholder="Search recipes..." />
             <input id="tag-filter" class="search" type="search" placeholder="Filter by tag..." />
@@ -41,9 +43,9 @@
             <label class="compact-field allergen-filter"><input id="hide-allergen-recipes" type="checkbox" /> Hide recipes matching my allergens</label>
             <p class="muted filter-caveat">Uses a limited catalog; hidden or visible recipes are not a safety guarantee.</p>
             <div id="recipe-list" class="recipe-list"></div>
-          </aside>
+            </aside>
 
-          <section class="content">
+            <section class="content">
             <div id="empty-state" class="empty-state">
               <div class="empty-icon">✦</div>
               <h2>Your cookbook is ready</h2>
@@ -52,7 +54,7 @@
             </div>
 
             <form id="recipe-form" class="recipe-editor hidden">
-              <div class="editor-heading"><div><p class="eyebrow" id="editor-eyebrow">New recipe</p><input id="recipe-name" class="title-input" required placeholder="Recipe name" /></div><div class="editor-actions"><button type="button" id="cancel-button" class="button ghost">Cancel</button><button type="button" id="suggest-button" class="button ghost">Generate draft</button><button class="button primary" type="submit">Save recipe</button></div></div>
+              <div class="editor-heading"><div><p class="eyebrow" id="editor-eyebrow">New recipe</p><input id="recipe-name" class="title-input" required placeholder="Recipe name" /></div><div class="editor-actions"><button class="button primary" type="submit">Save recipe</button><button type="button" id="suggest-button" class="button ghost">Generate draft</button><button type="button" id="cancel-button" class="button ghost">Cancel</button></div></div>
               <div class="metadata-grid"><label>Servings<input id="recipe-servings" type="number" min="1" placeholder="4" /></label><label>Prep minutes<input id="recipe-prep" type="number" min="0" placeholder="15" /></label><label>Cook minutes<input id="recipe-cook" type="number" min="0" placeholder="30" /></label></div>
               <div class="metadata-grid suggestion-inputs"><label>Allergens or dietary restrictions<input id="recipe-allergens" placeholder="dairy, peanuts" /></label><label>Ingredients already available<input id="recipe-available" placeholder="chicken, rice" /></label></div>
               <div class="editor-grid">
@@ -64,7 +66,9 @@
             </form>
 
             <article id="recipe-detail" class="recipe-detail hidden"></article>
-          </section>
+            </section>
+          </div>
+          <div id="sidebar-backdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
         </div>
       </section>
     </main>

@@ -48,7 +48,7 @@ function renderRecipeList() {
 }
 
 async function selectRecipe(id) {
-  const data = await api(`/recipes/${id}`); state.selectedId = id; state.assistantHistory = []; renderRecipeList(); $("#empty-state").classList.add("hidden"); $("#recipe-form").classList.add("hidden"); $("#recipe-detail").classList.remove("hidden");
+  const data = await api(`/recipes/${id}`); state.selectedId = id; state.assistantHistory = []; renderRecipeList(); $("#empty-state").classList.add("hidden"); $("#recipe-form").classList.add("hidden"); $("#recipe-detail").classList.remove("hidden"); if (window.matchMedia("(max-width: 800px)").matches) setRecipeSidebarOpen(false);
   const recipe = data.recipe; const tags = recipe.tags.map(({ tag }) => `<span class="tag">${escapeHtml(tag.name)}</span>`).join("");
   let substitutionResult = { substitutions: [], flags: [], warning: null };
   try { substitutionResult = await api(`/recipes/${id}/substitutions`); } catch { /* the recipe itself can still be viewed */ }
@@ -104,7 +104,7 @@ async function askAssistant(event, recipeId, requestedQuestion, stepNumber) {
 }
 
 function showEmpty() { $("#empty-state").classList.remove("hidden"); $("#recipe-form").classList.add("hidden"); $("#recipe-detail").classList.add("hidden"); state.selectedId = null; renderRecipeList(); }
-function openNewEditor() { state.editingId = null; $("#editor-eyebrow").textContent = "New recipe"; $("#recipe-form").reset(); $("#recipe-allergens").value = state.allergens.join(", "); renderIngredientFields([{}]); renderStepFields([{}]); openEditorView(); }
+function openNewEditor() { state.editingId = null; $("#editor-eyebrow").textContent = "New recipe"; $("#recipe-form").reset(); $("#recipe-allergens").value = state.allergens.join(", "); renderIngredientFields([{}]); renderStepFields([{}]); openEditorView(); if (window.matchMedia("(max-width: 800px)").matches) setRecipeSidebarOpen(false); }
 function openEditor(recipe) { state.editingId = recipe.id; $("#editor-eyebrow").textContent = "Edit recipe"; $("#recipe-name").value = recipe.name; $("#recipe-servings").value = recipe.servings ?? ""; $("#recipe-prep").value = recipe.prepMinutes ?? ""; $("#recipe-cook").value = recipe.cookMinutes ?? ""; $("#recipe-tags").value = recipe.tags.map(({ tag }) => tag.name).join(", "); $("#recipe-allergens").value = state.allergens.join(", "); renderIngredientFields(recipe.ingredients); renderStepFields(recipe.steps); openEditorView(); }
 function openEditorView() { $("#empty-state").classList.add("hidden"); $("#recipe-detail").classList.add("hidden"); $("#recipe-form").classList.remove("hidden"); }
 function toggleIngredientDetails(row) { const name = row.querySelector('[data-field="name"]'); const details = row.querySelector(".ingredient-details"); if (!name || !details) return; const hasName = Boolean(name.value.trim()); details.classList.toggle("hidden", !hasName); details.setAttribute("aria-hidden", String(!hasName)); }
@@ -160,11 +160,29 @@ function logout(message = "") { localStorage.removeItem("cooks-nook-token"); loc
 function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", "'":"&#39;", '"':"&quot;" })[char]); }
 function escapeAttr(value) { return escapeHtml(value); }
 
+function setRecipeSidebarOpen(open) {
+  const sidebar = $("#recipe-sidebar");
+  const workspace = document.querySelector(".workspace");
+  const backdrop = $("#sidebar-backdrop");
+  const toggle = $("#sidebar-toggle");
+  const mobile = window.matchMedia("(max-width: 800px)").matches;
+  sidebar.classList.toggle("sidebar-open", open);
+  workspace.classList.toggle("sidebar-collapsed", !open && !mobile);
+  backdrop.classList.toggle("hidden", !open || !mobile);
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.setAttribute("aria-label", open ? "Close recipe panel" : "Open recipe panel");
+  sidebar.setAttribute("aria-hidden", String(!open && mobile));
+}
+
 document.querySelectorAll("[data-mode]").forEach((button) => button.addEventListener("click", () => { state.authMode = button.dataset.mode; document.querySelectorAll("[data-mode]").forEach((item) => item.classList.toggle("active", item === button)); $("#auth-submit").textContent = state.authMode === "login" ? "Log in" : "Create account"; $("#auth-password").setAttribute("autocomplete", state.authMode === "login" ? "current-password" : "new-password"); setMessage("#auth-message"); }));
 $("#auth-form").addEventListener("submit", async (event) => { event.preventDefault(); setMessage("#auth-message", ""); try { const response = await api(`/auth/${state.authMode === "login" ? "login" : "register"}`, { method: "POST", body: JSON.stringify({ email: $("#auth-email").value, password: $("#auth-password").value }) }); state.token = response.token; state.email = response.user.email; localStorage.setItem("cooks-nook-token", state.token); localStorage.setItem("cooks-nook-email", state.email); showApp(); } catch (error) { setMessage("#auth-message", error.message); } });
 $("#logout-button").addEventListener("click", () => logout()); $("#save-allergens").addEventListener("click", saveAllergens); $("#new-recipe-button").addEventListener("click", openNewEditor); $("#empty-new-button").addEventListener("click", openNewEditor); $("#cancel-button").addEventListener("click", () => state.selectedId ? selectRecipe(state.selectedId) : showEmpty()); $("#suggest-button").addEventListener("click", generateSuggestion); $("#recipe-form").addEventListener("submit", saveRecipe); ["#recipe-search", "#tag-filter", "#ingredient-filter"].forEach((selector) => $(selector).addEventListener("input", loadRecipes)); $("#hide-allergen-recipes").addEventListener("change", loadRecipes);
+$("#sidebar-toggle").addEventListener("click", () => { const sidebar = $("#recipe-sidebar"); const workspace = document.querySelector(".workspace"); setRecipeSidebarOpen(!sidebar.classList.contains("sidebar-open") || workspace.classList.contains("sidebar-collapsed")); });
+$("#sidebar-backdrop").addEventListener("click", () => setRecipeSidebarOpen(false));
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") setRecipeSidebarOpen(false); });
 $("#add-ingredient").addEventListener("click", () => { const rows = [...document.querySelectorAll(".ingredient-row")].map((row) => ({ name: row.querySelector('[data-field="name"]').value, quantity: row.querySelector('[data-field="quantity"]').value, unit: row.querySelector('[data-field="unit"]').value, notes: row.querySelector('[data-field="notes"]').value })); rows.push({}); renderIngredientFields(rows); });
 $("#add-step").addEventListener("click", () => { const rows = [...document.querySelectorAll(".field-row.step")].map((row) => ({ instruction: row.querySelector('[data-field="instruction"]').value })); rows.push({}); renderStepFields(rows); });
 document.addEventListener("click", (event) => { const button = event.target.closest("[data-remove]"); if (!button) return; const row = button.closest(".field-row"); row.remove(); document.querySelectorAll(".field-row.step .step-number").forEach((item, index) => { item.textContent = index + 1; }); });
 document.addEventListener("input", (event) => { if (event.target.matches('.field-row.step textarea[data-field="instruction"]')) resizeInstructionField(event.target); if (event.target.matches('.ingredient-row [data-field="name"]')) toggleIngredientDetails(event.target.closest(".ingredient-row")); if (event.target.matches('.ingredient-row textarea[data-field="notes"]')) resizeNoteField(event.target); });
+setRecipeSidebarOpen(!window.matchMedia("(max-width: 800px)").matches);
 if (state.token) showApp();
