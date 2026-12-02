@@ -90,6 +90,13 @@ test("filters return an empty list when there is no match", async () => {
   assert.deepEqual(response.body.recipes, []);
 });
 
+test("search rejects queries longer than 100 characters", async () => {
+  const response = await request("GET", `/recipes?search=${"x".repeat(101)}`, undefined, user.token);
+
+  assert.equal(response.status, 400);
+  assert.match(response.body.error, /100 characters/);
+});
+
 test("allergen filter hides recipes containing saved restrictions", async () => {
   await request("PUT", "/me/allergens", { allergens: ["dairy"] }, user.token);
   const response = await request("POST", "/recipes", { name: "Creamy Pasta", ingredients: [{ name: "milk" }], steps: [{ instruction: "Simmer." }] }, user.token);
