@@ -16,7 +16,8 @@ yarn-debug.log*
 yarn-error.log*
 
 # Generated evaluation results
-evaluation/
+evaluation/*
+!evaluation/search-fixtures.json
 
 # OS files
 .DS_Store

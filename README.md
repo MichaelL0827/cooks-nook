@@ -245,3 +245,20 @@ manually.
 Use `GET /recipes?hideAllergens=true` to hide recipes matching the account's
 saved allergens. This uses a limited catalog; visible recipes are not
 guaranteed to be allergen-free.
+
+## Search relevance evaluation
+
+General recipe search checks names, tags, and ingredients. Results are ranked
+with exact and whole-word recipe-name matches above prefix and partial matches,
+followed by tag and ingredient matches. Search terms are folded for accents,
+support simple plural forms, and use a low-weight one-edit typo fallback.
+Dedicated `tag` and `ingredient` filters remain available.
+
+The offline search evaluation uses 25 fixture recipes and 20 graded queries:
+
+```powershell
+node scripts/evaluate-search.js
+```
+
+It compares the previous name-only/newest-first behavior with the ranked
+search behavior using precision@3, mean reciprocal rank (MRR), and nDCG@5.
