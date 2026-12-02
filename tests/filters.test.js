@@ -76,6 +76,13 @@ test("name, tag, and ingredient filters can be combined", async () => {
   assert.deepEqual(response.body.recipes.map((recipe) => recipe.name), ["Chicken Tacos"]);
 });
 
+test("general search ranks recipe-name matches above ingredient matches", async () => {
+  const response = await request("GET", "/recipes?search=lime", undefined, user.token);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.recipes.map((recipe) => recipe.name), ["Lime Cake", "Chicken Tacos"]);
+});
+
 test("filters return an empty list when there is no match", async () => {
   const response = await request("GET", "/recipes?tag=breakfast", undefined, user.token);
 
