@@ -422,6 +422,7 @@ router.post("/", asyncHandler(async (req, res) => {
     let source = useFallback ? "offline-fallback" : (isOllama ? "ollama" : "llm");
     let fallbackReason = useFallback ? "offline_mode" : null;
     let suggestion;
+    let providerSuggestion = null;
     const mealDbEnabled = ["true", "1", "yes"].includes(process.env.MEALDB_ENABLED?.trim().toLowerCase());
     if (mealDbEnabled) {
       try {
@@ -434,7 +435,7 @@ router.post("/", asyncHandler(async (req, res) => {
     if (!suggestion) {
       if (useFallback) suggestion = makeFallbackSuggestion(input);
       else {
-        try { suggestion = await requestLlmSuggestion(input); }
+        try { suggestion = await requestLlmSuggestion(input); providerSuggestion = suggestion; }
         catch (error) { console.warn("Recipe suggestion provider failed; using offline fallback:", error.message); suggestion = makeFallbackSuggestion(input); source = "offline-fallback"; fallbackReason = "provider_error"; }
       }
     }
@@ -450,6 +451,9 @@ router.post("/", asyncHandler(async (req, res) => {
     const noCatalogData = input.allergens.filter((allergen) => !catalog.some((item) => item.allergen === allergen));
     if (noCatalogData.length > 0) suggestion.assumptions.push(`No substitution data is available for ${noCatalogData.join(", ")}; check recipe ingredients manually.`);
     const responseBody = { suggestion, source };
+    if (process.env.EVAL_CAPTURE_RAW === "true" && providerSuggestion && (source === "ollama" || source === "llm")) {
+      responseBody.evaluation = { rawSuggestion: providerSuggestion };
+    }
     if (source === "offline-fallback") responseBody.fallbackReason = fallbackReason;
     if (source === "ollama" || source === "llm") responseBody.promptVersion = AI_PROMPT_VERSION;
     return res.json(responseBody);

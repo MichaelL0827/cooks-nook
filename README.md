@@ -221,9 +221,13 @@ Evaluation-specific variables are:
 | `EVAL_OUTPUT` | `evaluation/results.json` | Results file path. |
 | `EVAL_LIMIT` | all cases | Number of cases for a smoke test; three consecutive unexpected sources stop the run early. |
 | `EVAL_TIMEOUT_MS` | `240000` | Timeout for each evaluation request. |
+| `EVAL_CAPTURE_RAW` | `false` | When `true`, includes the local provider's pre-sanitization suggestion in the evaluation response so raw model compliance can be compared with final safeguarded output. Do not enable this in a public deployment. |
 
-The script prints a table and a summary containing passed cases, unresolved
-allergen conflicts, provider fallbacks, and average latency. Generated results
+The script prints a table and a summary containing overall passes, raw model
+compliance, final allergen safety, allergen handling, unresolved conflicts,
+provider fallbacks, and average latency. Set `EVAL_CAPTURE_RAW=true` when
+running a local provider evaluation to distinguish model compliance from
+application safeguards. Generated results
 are ignored by Git through `evaluation/` in `.gitignore`; copy the summary into
 the project report when recording an experiment.
 
