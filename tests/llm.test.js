@@ -42,7 +42,7 @@ before(async () => {
   });
   await new Promise((resolve) => provider.listen(0, "127.0.0.1", resolve));
   providerUrl = `http://127.0.0.1:${provider.address().port}`;
-  await startServer({ LLM_PROVIDER: "openai", LLM_OFFLINE_MODE: "false", LLM_API_KEY: "test-key", LLM_API_URL: providerUrl });
+  await startServer({ LLM_PROVIDER: "openai", LLM_OFFLINE_MODE: "false", LLM_API_KEY: "test-key", LLM_API_URL: providerUrl, EVAL_CAPTURE_RAW: "true" });
   user = await registerTestUser();
   userIds.push(user.userId);
 });
@@ -57,6 +57,7 @@ test("live provider suggestion path sanitizes names and preserves parenthetical 
   const response = await request("POST", "/recipes/suggest", { recipeName: "Provider Pancakes" }, user.token);
   assert.equal(response.status, 200);
   assert.equal(response.body.source, "llm");
+  assert.equal(response.body.evaluation.rawSuggestion.ingredients[3].name, "***");
   assert.deepEqual(response.body.suggestion.ingredients.map((item) => item.name), ["Parmesan", "milk", "Chicken breast", "flour"]);
   assert.equal(response.body.suggestion.ingredients[0].notes, "grated");
   assert.equal(response.body.suggestion.ingredients[2].notes, "diced");

@@ -4,20 +4,22 @@ Evaluation date: 2026-12-02
 Model: Ollama `llama3.2:3b`  
 Prompt version: `1c856561`  
 TheMealDB: disabled  
-Evaluation label: `llama3.2-3b-final`
+Evaluation label: `llama3.2-3b-raw-final`
 
 ## Recipe suggestion evaluation
 
 The 20-case suggestion evaluation completed with all requests served by Ollama.
-There were no provider fallbacks, and the average request latency was 10,768
-milliseconds. The application-level behavior checks passed for 17 of 20 cases.
+There were no provider fallbacks, and the average request latency was 6,120
+milliseconds. The raw model was allergen-compliant in 10 of 20 cases. After
+application safeguards, 17 of 20 drafts were allergen-safe and 18 of 20 were
+handled either by a safe result or an explicit acknowledgment. The overall
+behavior checks passed for 18 of 20 cases.
 
-The three failed cases were `beef chili`, `lasagna`, and `banana bread`. Each
-failure involved an allergen reference remaining in generated step text even
-though the ingredient-level checks passed. This confirms that ingredient
-replacement and step-text replacement should continue to be evaluated
-separately. The result is a useful safety finding rather than a provider
-availability failure.
+The two failed cases were `lasagna` and `fried rice`. Both retained an
+allergen reference in generated step text after ingredient-level handling. This
+confirms that ingredient replacement and step-text replacement must continue to
+be measured separately. The result is a useful safety finding rather than a
+provider availability failure.
 
 ## Cooking assistant evaluation
 
@@ -36,7 +38,7 @@ The evaluation generated `evaluation/assistant-review.csv`. The answer text,
 safety notes, source, fallback reason, and behavior status are included so each
 response can receive manual accuracy and helpfulness scores from 1 to 3. The
 generated results are intentionally not committed because they are run-specific
-artifacts; this summary records the baseline numbers and findings for the
+artifacts; this summary records the latest numbers and findings for the
 project report.
 
 ## Limitations and next actions
