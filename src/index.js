@@ -23,7 +23,13 @@ for (const name of requiredEnvVars) {
 const app = express();
 const frontendPath = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "frontend");
 
-app.use(cors());
+const configuredOrigins = (process.env.CORS_ORIGIN || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+app.use(cors(configuredOrigins.length > 0
+  ? { origin: configuredOrigins.length === 1 ? configuredOrigins[0] : configuredOrigins }
+  : undefined));
 app.use(express.json());
 app.use(express.static(frontendPath));
 

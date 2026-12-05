@@ -3,6 +3,7 @@ import prisma from "../lib/prisma.js";
 import requireAuth from "../middleware/requireAuth.js";
 import asyncHandler from "../middleware/asyncHandler.js";
 import { ingredientMatchesAllergen } from "../lib/substitutions.js";
+import { matchesSearch, rankRecipes } from "../lib/search.js";
 
 const router = Router();
 
@@ -109,11 +110,15 @@ router.get("/", asyncHandler(async (req, res) => {
   const tag = typeof req.query.tag === "string" ? req.query.tag.trim() : "";
   const ingredient = typeof req.query.ingredient === "string" ? req.query.ingredient.trim() : "";
   const hideAllergens = req.query.hideAllergens === "true";
+  if (search.length > 100) {
+    return res.status(400).json({ error: "search must be 100 characters or fewer." });
+  }
   const userAllergens = hideAllergens
     ? (await prisma.userAllergen.findMany({ where: { userId: req.userId }, include: { allergen: true } })).map((item) => item.allergen.name)
     : [];
 
-  const listSelection = hideAllergens
+  const includeIngredients = hideAllergens || Boolean(search);
+  const listSelection = includeIngredients
     ? { select: {
       id: true,
       name: true,
@@ -136,7 +141,6 @@ router.get("/", asyncHandler(async (req, res) => {
   const recipes = await prisma.recipe.findMany({
     where: {
       userId: req.userId,
-      ...(search ? { name: { contains: search, mode: "insensitive" } } : {}),
       ...(tag ? { tags: { some: { tag: { name: { contains: tag, mode: "insensitive" } } } } } : {}),
       ...(ingredient
         ? { ingredients: { some: { ingredient: { name: { contains: ingredient, mode: "insensitive" } } } } }
@@ -145,10 +149,13 @@ router.get("/", asyncHandler(async (req, res) => {
     orderBy: { updatedAt: "desc" },
     ...listSelection,
   });
+  const rankedRecipes = search ? rankRecipes(recipes.filter((recipe) => matchesSearch(recipe, search)), search) : recipes;
   const filteredRecipes = hideAllergens
-    ? recipes.filter((recipe) => !recipe.ingredients.some((item) => userAllergens.some((allergen) => ingredientMatchesAllergen(item.ingredient.name, allergen, item.notes))))
+    ? rankedRecipes.filter((recipe) => !recipe.ingredients.some((item) => userAllergens.some((allergen) => ingredientMatchesAllergen(item.ingredient.name, allergen, item.notes))))
       .map(({ ingredients, ...recipe }) => recipe)
-    : recipes;
+    : includeIngredients
+      ? rankedRecipes.map(({ ingredients, ...recipe }) => recipe)
+      : rankedRecipes;
   res.json({ recipes: filteredRecipes });
 }));
 

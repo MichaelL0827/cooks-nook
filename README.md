@@ -4,6 +4,10 @@ An AI-assisted cookbook prototype with authenticated recipe CRUD, search and
 filtering, persisted allergen settings, database-backed substitutions, an
 ingredient draft generator, and a recipe-grounded cooking assistant.
 
+Project completion and requirements evidence are tracked in
+[`PROJECT-STATUS.md`](PROJECT-STATUS.md) and
+[`REQUIREMENTS-TRACEABILITY.md`](REQUIREMENTS-TRACEABILITY.md).
+
 ## Stack
 
 - **Runtime:** Node.js + Express
@@ -40,6 +44,39 @@ ingredient draft generator, and a recipe-grounded cooking assistant.
 4. `npx prisma studio` opens a browser-based GUI to inspect your tables.
 5. `npm run dev` starts the API on `http://localhost:3001` (auto-restarts on
    file changes). Visit `http://localhost:3001/health` to confirm it's up.
+
+## Hosting checklist
+
+For a hosted deployment, use a managed PostgreSQL database and set the
+following environment variables in the hosting provider's secret settings:
+
+- `DATABASE_URL` — the provider's PostgreSQL connection string.
+- `JWT_SECRET` — a long, randomly generated secret; never reuse the example
+  value or commit a real secret.
+- `NODE_ENV=production`.
+- `PORT` — usually supplied by the hosting provider; the app uses it when set.
+- `CORS_ORIGIN` — the exact frontend origin, such as
+  `https://cooks-nook.example.com`, when the frontend is hosted separately.
+  Multiple origins may be comma-separated. Leave it blank when this server
+  serves the frontend from the same origin.
+- LLM settings appropriate for the deployment. A local Ollama URL such as
+  `http://localhost:11434` is not reachable from most cloud hosts; use a
+  reachable provider or intentionally set `LLM_OFFLINE_MODE=true`.
+
+Deploy database migrations before starting the application:
+
+```bash
+npm ci
+npx prisma generate
+npx prisma migrate deploy
+npm start
+```
+
+Use `prisma migrate deploy` in hosting environments; `prisma migrate dev` is
+for local development and may reset or modify a development database. Confirm
+`GET /health` returns `{ "status": "ok" }` after deployment, then test login,
+recipe ownership, CRUD, search, and the configured AI provider against the
+hosted URL. Do not enable `LLM_DEBUG_LOG` or `EVAL_CAPTURE_RAW` in production.
 
 ## Authentication (Task 3)
 
@@ -221,9 +258,13 @@ Evaluation-specific variables are:
 | `EVAL_OUTPUT` | `evaluation/results.json` | Results file path. |
 | `EVAL_LIMIT` | all cases | Number of cases for a smoke test; three consecutive unexpected sources stop the run early. |
 | `EVAL_TIMEOUT_MS` | `240000` | Timeout for each evaluation request. |
+| `EVAL_CAPTURE_RAW` | `false` | When `true`, includes the local provider's pre-sanitization suggestion in the evaluation response so raw model compliance can be compared with final safeguarded output. Do not enable this in a public deployment. |
 
-The script prints a table and a summary containing passed cases, unresolved
-allergen conflicts, provider fallbacks, and average latency. Generated results
+The script prints a table and a summary containing overall passes, raw model
+compliance, final allergen safety, allergen handling, unresolved conflicts,
+provider fallbacks, and average latency. Set `EVAL_CAPTURE_RAW=true` when
+running a local provider evaluation to distinguish model compliance from
+application safeguards. Generated results
 are ignored by Git through `evaluation/` in `.gitignore`; copy the summary into
 the project report when recording an experiment.
 
@@ -245,3 +286,20 @@ manually.
 Use `GET /recipes?hideAllergens=true` to hide recipes matching the account's
 saved allergens. This uses a limited catalog; visible recipes are not
 guaranteed to be allergen-free.
+
+## Search relevance evaluation
+
+General recipe search checks names, tags, and ingredients. Results are ranked
+with exact and whole-word recipe-name matches above prefix and partial matches,
+followed by tag and ingredient matches. Search terms are folded for accents,
+support simple plural forms, and use a low-weight one-edit typo fallback.
+Dedicated `tag` and `ingredient` filters remain available.
+
+The offline search evaluation uses 25 fixture recipes and 20 graded queries:
+
+```powershell
+node scripts/evaluate-search.js
+```
+
+It compares the previous name-only/newest-first behavior with the ranked
+search behavior using precision@3, mean reciprocal rank (MRR), and nDCG@5.

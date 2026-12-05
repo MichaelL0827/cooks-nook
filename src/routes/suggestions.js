@@ -205,10 +205,36 @@ function applyDeclaredAllergenSubstitutions(suggestion, allergens) {
         instruction = instruction.replace(new RegExp(`\\b${escapeRegExp(term)}\\b`, "gi"), replacement.replacement);
       }
     }
+
+    // A model may mention an allergen in an instruction without listing it as
+    // an ingredient. Apply the same catalog substitution to the instruction so
+    // the displayed recipe does not contradict its edited ingredient list.
+    for (const allergen of allergens) {
+      const entry = catalog.find((candidate) =>
+        candidate.allergen === allergen && ingredientNameMatches(instruction, candidate.base),
+      );
+      if (!entry || ingredientNameMatches(instruction, entry.substitute)) continue;
+      const matchingTerms = [entry.base, ...entry.aliases].sort((a, b) => b.length - a.length);
+      for (const term of matchingTerms) {
+        instruction = instruction.replace(new RegExp(`\\b${escapeRegExp(term)}\\b`, "gi"), entry.substitute);
+      }
+      replacements.push({
+        original: entry.base,
+        terms: matchingTerms,
+        replacement: entry.substitute,
+        allergen,
+        source: "catalog-step",
+      });
+    }
     return { ...step, instruction };
   });
   for (const item of ingredients) for (const allergen of allergens) {
     if (ingredientMatchesAllergen(item.name, allergen, item.notes)) assumptions.push(`Contains ${item.name}, which matches your declared ${allergen} restriction. Do not use this draft as written.`);
+  }
+  for (const step of steps) for (const allergen of allergens) {
+    if (ingredientMatchesAllergen(step.instruction, allergen) && !assumptions.some((item) => item.includes(`declared ${allergen} restriction`))) {
+      assumptions.push(`A cooking step still mentions an ingredient matching your declared ${allergen} restriction. Review this instruction before cooking.`);
+    }
   }
   return { ...suggestion, ingredients, steps, replacements, assumptions: [...new Set(assumptions)] };
 }
@@ -422,6 +448,7 @@ router.post("/", asyncHandler(async (req, res) => {
     let source = useFallback ? "offline-fallback" : (isOllama ? "ollama" : "llm");
     let fallbackReason = useFallback ? "offline_mode" : null;
     let suggestion;
+    let providerSuggestion = null;
     const mealDbEnabled = ["true", "1", "yes"].includes(process.env.MEALDB_ENABLED?.trim().toLowerCase());
     if (mealDbEnabled) {
       try {
@@ -434,7 +461,7 @@ router.post("/", asyncHandler(async (req, res) => {
     if (!suggestion) {
       if (useFallback) suggestion = makeFallbackSuggestion(input);
       else {
-        try { suggestion = await requestLlmSuggestion(input); }
+        try { suggestion = await requestLlmSuggestion(input); providerSuggestion = suggestion; }
         catch (error) { console.warn("Recipe suggestion provider failed; using offline fallback:", error.message); suggestion = makeFallbackSuggestion(input); source = "offline-fallback"; fallbackReason = "provider_error"; }
       }
     }
@@ -450,6 +477,9 @@ router.post("/", asyncHandler(async (req, res) => {
     const noCatalogData = input.allergens.filter((allergen) => !catalog.some((item) => item.allergen === allergen));
     if (noCatalogData.length > 0) suggestion.assumptions.push(`No substitution data is available for ${noCatalogData.join(", ")}; check recipe ingredients manually.`);
     const responseBody = { suggestion, source };
+    if (process.env.EVAL_CAPTURE_RAW === "true" && providerSuggestion && (source === "ollama" || source === "llm")) {
+      responseBody.evaluation = { rawSuggestion: providerSuggestion };
+    }
     if (source === "offline-fallback") responseBody.fallbackReason = fallbackReason;
     if (source === "ollama" || source === "llm") responseBody.promptVersion = AI_PROMPT_VERSION;
     return res.json(responseBody);
