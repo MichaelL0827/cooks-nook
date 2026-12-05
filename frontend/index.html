@@ -29,12 +29,14 @@
       <section id="app-view" class="hidden">
         <header class="topbar">
           <div class="brand"><span class="brand-mark small">CN</span><span>Cooks Nook</span></div>
-          <div class="topbar-actions"><span id="user-email" class="muted"></span><label class="compact-field">Allergens<input id="user-allergens" placeholder="dairy, eggs" /></label><button id="save-allergens" class="button ghost">Save restrictions</button><button id="logout-button" class="button ghost">Log out</button></div>
+          <div class="topbar-actions"><span id="user-email" class="muted"></span><button id="logout-button" class="button ghost">Log out</button></div>
         </header>
 
         <div class="workspace">
+          <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="Close recipe sidebar" aria-expanded="true">☰</button>
           <aside class="sidebar">
             <div class="sidebar-heading"><div><p class="eyebrow">My cookbook</p><h2>Recipes</h2></div><button id="new-recipe-button" class="icon-button" title="New recipe">+</button></div>
+            <button id="restrictions-button" class="sidebar-link" type="button">Dietary restrictions</button>
             <input id="recipe-search" class="search" type="search" maxlength="100" placeholder="Search names, tags, ingredients..." />
             <input id="tag-filter" class="search" type="search" placeholder="Filter by tag..." />
             <input id="ingredient-filter" class="search" type="search" placeholder="Filter by ingredient..." />
@@ -51,8 +53,8 @@
               <button id="empty-new-button" class="button primary">Add a recipe</button>
             </div>
 
-            <form id="recipe-form" class="recipe-editor hidden">
-              <div class="editor-heading"><div><p class="eyebrow" id="editor-eyebrow">New recipe</p><input id="recipe-name" class="title-input" required placeholder="Recipe name" /></div><div class="editor-actions"><button type="button" id="cancel-button" class="button ghost">Cancel</button><button type="button" id="suggest-button" class="button ghost">Generate draft</button><button class="button primary" type="submit">Save recipe</button></div></div>
+            <form id="recipe-form" class="recipe-editor hidden" autocomplete="off">
+              <div class="editor-heading"><div><p class="eyebrow" id="editor-eyebrow">New recipe</p><input id="recipe-name" class="title-input" required placeholder="Recipe name" autocomplete="off" /></div><div class="editor-actions"><button type="button" id="cancel-button" class="button ghost">Cancel</button><button type="button" id="suggest-button" class="button ghost">Generate draft</button><button class="button primary" type="submit">Save recipe</button></div></div>
               <div class="metadata-grid"><label>Servings<input id="recipe-servings" type="number" min="1" placeholder="4" /></label><label>Prep minutes<input id="recipe-prep" type="number" min="0" placeholder="15" /></label><label>Cook minutes<input id="recipe-cook" type="number" min="0" placeholder="30" /></label></div>
               <div class="metadata-grid suggestion-inputs"><label>Allergens or dietary restrictions<input id="recipe-allergens" placeholder="dairy, peanuts" /></label><label>Ingredients already available<input id="recipe-available" placeholder="chicken, rice" /></label></div>
               <div class="editor-grid">
@@ -64,6 +66,20 @@
             </form>
 
             <article id="recipe-detail" class="recipe-detail hidden"></article>
+
+            <section id="restrictions-view" class="restrictions-view hidden">
+              <p class="eyebrow">Account settings</p>
+              <h1>Dietary restrictions</h1>
+              <p class="muted">Saved restrictions are used for recipe suggestions, substitution checks, and allergen filtering.</p>
+              <div class="panel restrictions-panel">
+                <h3>Saved allergens</h3>
+                <p id="saved-allergens" class="saved-allergens muted">No restrictions saved.</p>
+                <label>Allergens or dietary restrictions<input id="user-allergens" placeholder="dairy, eggs" /></label>
+                <div class="restriction-actions"><button id="save-allergens" class="button primary" type="button">Save restrictions</button><button id="clear-allergens" class="button ghost" type="button">Clear all</button></div>
+                <p id="restrictions-message" class="form-message"></p>
+                <p class="muted filter-caveat">Uses a limited catalog; saved restrictions do not guarantee that a recipe is allergen-free.</p>
+              </div>
+            </section>
           </section>
         </div>
       </section>
