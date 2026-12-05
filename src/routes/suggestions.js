@@ -205,10 +205,36 @@ function applyDeclaredAllergenSubstitutions(suggestion, allergens) {
         instruction = instruction.replace(new RegExp(`\\b${escapeRegExp(term)}\\b`, "gi"), replacement.replacement);
       }
     }
+
+    // A model may mention an allergen in an instruction without listing it as
+    // an ingredient. Apply the same catalog substitution to the instruction so
+    // the displayed recipe does not contradict its edited ingredient list.
+    for (const allergen of allergens) {
+      const entry = catalog.find((candidate) =>
+        candidate.allergen === allergen && ingredientNameMatches(instruction, candidate.base),
+      );
+      if (!entry || ingredientNameMatches(instruction, entry.substitute)) continue;
+      const matchingTerms = [entry.base, ...entry.aliases].sort((a, b) => b.length - a.length);
+      for (const term of matchingTerms) {
+        instruction = instruction.replace(new RegExp(`\\b${escapeRegExp(term)}\\b`, "gi"), entry.substitute);
+      }
+      replacements.push({
+        original: entry.base,
+        terms: matchingTerms,
+        replacement: entry.substitute,
+        allergen,
+        source: "catalog-step",
+      });
+    }
     return { ...step, instruction };
   });
   for (const item of ingredients) for (const allergen of allergens) {
     if (ingredientMatchesAllergen(item.name, allergen, item.notes)) assumptions.push(`Contains ${item.name}, which matches your declared ${allergen} restriction. Do not use this draft as written.`);
+  }
+  for (const step of steps) for (const allergen of allergens) {
+    if (ingredientMatchesAllergen(step.instruction, allergen) && !assumptions.some((item) => item.includes(`declared ${allergen} restriction`))) {
+      assumptions.push(`A cooking step still mentions an ingredient matching your declared ${allergen} restriction. Review this instruction before cooking.`);
+    }
   }
   return { ...suggestion, ingredients, steps, replacements, assumptions: [...new Set(assumptions)] };
 }

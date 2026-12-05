@@ -69,6 +69,10 @@ test("ingredient maker applies declared allergen substitutions to the draft", as
   const names = response.body.suggestion.ingredients.map((item) => item.name.toLowerCase());
   assert.equal(names.includes("milk"), false);
   assert.equal(names.includes("butter"), false);
+  const instructions = response.body.suggestion.steps.map((step) => step.instruction).join(" ").toLowerCase()
+    .replace(/oat milk/g, "")
+    .replace(/plant-based butter/g, "");
+  assert.equal(/\bmilk\b|\bbutter\b/.test(instructions), false);
   assert.ok(response.body.suggestion.replacements.length > 0);
   assert.ok(response.body.suggestion.substitutions.length > 0);
 });
